@@ -35,19 +35,36 @@ function fail(message: string): never {
   throw new Error(`entry rejected: ${message}`);
 }
 
+// Named error messages, so each rejection reason is a single constant
+// instead of a string buried inside the check that raises it.
+const ERR_TOO_SHORT_OR_LONG = (length: number) =>
+  `length ${length} is outside the ${MIN_CHARS}–${MAX_CHARS} character window`;
+const ERR_BLANK_LINE = "line is blank or whitespace-only";
+const ERR_CONTROL_CHAR = "line contains a newline or control character";
+const ERR_UTF8_ROUND_TRIP = "line does not survive a UTF-8 round-trip";
+const ERR_DISK_BYTES = "bytes on disk differ from the entry line";
+const ERR_DISK_TEXT = "text on disk differs from the entry line";
+const ERR_EMPTY_OUTPUT_DIR = "MAKEFUN_OUTPUT_DIR is set but empty";
+
+// A line is a single line when it has visible content and carries no
+// newline or control character. Kept apart from the length/encoding
+// gate so each rule can be read — and tested — on its own.
+function isSingleLine(line: string): boolean {
+  if (line.trim().length === 0) return false;
+  if (FORBIDDEN.test(line)) return false;
+  return true;
+}
+
 function checkLineFitsGate(line: string): number {
   const length = [...line].length;
   if (length < MIN_CHARS || length > MAX_CHARS) {
-    fail(`length ${length} is outside the ${MIN_CHARS}–${MAX_CHARS} character window`);
+    fail(ERR_TOO_SHORT_OR_LONG(length));
   }
-  if (line.trim().length === 0) {
-    fail("line is blank or whitespace-only");
-  }
-  if (FORBIDDEN.test(line)) {
-    fail("line contains a newline or control character");
+  if (!isSingleLine(line)) {
+    fail(line.trim().length === 0 ? ERR_BLANK_LINE : ERR_CONTROL_CHAR);
   }
   if (Buffer.from(line, "utf8").toString("utf8") !== line) {
-    fail("line does not survive a UTF-8 round-trip");
+    fail(ERR_UTF8_ROUND_TRIP);
   }
   return length;
 }
@@ -60,31 +77,41 @@ const OUTPUT_FILE = "entry.txt";
 function outputPath(): string {
   const dir = process.env.MAKEFUN_OUTPUT_DIR ?? DEFAULT_OUTPUT_DIR;
   if (dir.trim().length === 0) {
-    fail("MAKEFUN_OUTPUT_DIR is set but empty");
+    fail(ERR_EMPTY_OUTPUT_DIR);
   }
   return join(dir, OUTPUT_FILE);
 }
 
 // --- write, then prove it ----------------------------------------------
 
-// A silent truncation or padding would still be a valid-looking file,
-// so the write is not trusted until the bytes on disk are compared
-// against the bytes that were meant to be written, and the text is
-// re-checked against the same gate as the in-memory line.
-function writeAndVerify(line: string, path: string, expectedLength: number): void {
+// The write itself: create the directory and write the line, nothing else.
+function writeEntry(line: string, path: string): void {
   const targetDir = path.slice(0, path.length - OUTPUT_FILE.length);
   mkdirSync(targetDir, { recursive: true });
   writeFileSync(path, line, "utf8");
+}
 
+// Explicit read-back verification, separate from the write: the file is
+// read from disk again and compared byte-for-byte and text-for-text
+// against the line that was meant to be written. A silent truncation
+// or padding would still be a valid-looking file, so the write is not
+// trusted until this check passes, and the text is re-checked against
+// the same gate as the in-memory line.
+function verifyReadBack(line: string, path: string, expectedLength: number): void {
   const onDisk = readFileSync(path);
   const expected = Buffer.from(line, "utf8");
   if (!onDisk.equals(expected)) {
-    fail("bytes on disk differ from the entry line");
+    fail(ERR_DISK_BYTES);
   }
   const text = onDisk.toString("utf8");
   if (text !== line || [...text].length !== expectedLength) {
-    fail("text on disk differs from the entry line");
+    fail(ERR_DISK_TEXT);
   }
+}
+
+function writeAndVerify(line: string, path: string, expectedLength: number): void {
+  writeEntry(line, path);
+  verifyReadBack(line, path, expectedLength);
 }
 
 const charCount = checkLineFitsGate(ENTRY_LINE);
