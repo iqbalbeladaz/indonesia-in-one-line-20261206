@@ -1,58 +1,91 @@
 // Indonesia in One Line — make.fun bounty
 // u-rainaaprilia-indonesia-in-one-line-13ce195d
 //
-// Writes one line promoting Indonesia to the world
-// to /output/entry.txt (or $MAKEFUN_OUTPUT_DIR/entry.txt).
-// Deterministic: every run writes the same bytes.
-// Standard library only, no network, no input.
+// One program, one job: write the entry line to entry.txt.
+// Run with Node 22+. Standard library only. No network, no input,
+// no randomness — the same bytes come out every single run.
 //
-// The line: a sunrise over Mount Bromo's sea of clouds, then rendang
-// from a warung where the cook has made it the same way for thirty
-// years — one concrete sight, one concrete taste, and a direct
-// book-the-flight call. No travel-ad clichés, no adjective pile-up.
+// The entry line itself is a fixed string. Everything around it is
+// plumbing: prove the line fits the bounty gate, write it to disk,
+// then read the file back and prove the disk copy is identical.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const LINE =
+// --- the entry ---------------------------------------------------------
+
+const ENTRY_LINE =
   "Watch the sun rise over Mount Bromo's sea of clouds, then eat rendang from a warung where the cook has made it the same way for thirty years — book the flight, Indonesia is waiting.";
 
-// The gate allows 1–280 characters and rejects whitespace-only text.
-// Refuse to write anything outside that window, so a future edit to
-// LINE can never silently produce an invalid entry. The entry must also
-// be exactly one line: any newline or control character would break the
-// "one line" brief, and any character that does not survive a UTF-8
-// round-trip would break the gate's UTF-8 check.
-const chars = [...LINE];
-if (chars.length < 1 || chars.length > 280 || LINE.trim().length === 0) {
-  throw new Error(`entry must be 1-280 characters, got ${chars.length}`);
-}
-if (/[\r\n]/.test(LINE) || /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(LINE)) {
-  throw new Error("entry must be a single line with no newline or control characters");
-}
-if (Buffer.from(LINE, "utf8").toString("utf8") !== LINE) {
-  throw new Error("entry does not survive a UTF-8 round-trip");
+// --- the bounty gate ---------------------------------------------------
+
+// The brief allows one line of 1–280 characters. Length is counted in
+// code points (so an em dash counts as one character, not two bytes),
+// and a line of only spaces is not a line at all.
+const MIN_CHARS = 1;
+const MAX_CHARS = 280;
+
+// Control characters other than tab are banned: they would either
+// break the "one line" rule or fail a UTF-8 sanity check downstream.
+// Newlines are the obvious case, but the rest of the C0 range and
+// DEL are rejected for the same reason.
+const FORBIDDEN = /[\r\n\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+
+function fail(message: string): never {
+  throw new Error(`entry rejected: ${message}`);
 }
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-// Guard first: the output directory must not be empty or whitespace,
-// so a mis-set MAKEFUN_OUTPUT_DIR can never write somewhere surprising.
-if (outDir.trim().length === 0) {
-  throw new Error("output directory must not be empty");
+function checkLineFitsGate(line: string): number {
+  const length = [...line].length;
+  if (length < MIN_CHARS || length > MAX_CHARS) {
+    fail(`length ${length} is outside the ${MIN_CHARS}–${MAX_CHARS} character window`);
+  }
+  if (line.trim().length === 0) {
+    fail("line is blank or whitespace-only");
+  }
+  if (FORBIDDEN.test(line)) {
+    fail("line contains a newline or control character");
+  }
+  if (Buffer.from(line, "utf8").toString("utf8") !== line) {
+    fail("line does not survive a UTF-8 round-trip");
+  }
+  return length;
 }
-mkdirSync(outDir, { recursive: true });
-const outPath = join(outDir, "entry.txt");
-writeFileSync(outPath, LINE, "utf8");
 
-// Read back what was written: the file on disk must be byte-identical
-// to the line, or the run fails loudly instead of shipping bad bytes.
-// Compare bytes as well as text, and re-check the gate window on the
-// file itself — a write that truncated or padded the line must fail here.
-const written = readFileSync(outPath);
-if (!written.equals(Buffer.from(LINE, "utf8"))) {
-  throw new Error("entry.txt on disk does not match the line (bytes)");
+// --- where the file goes -----------------------------------------------
+
+const DEFAULT_OUTPUT_DIR = "/output";
+const OUTPUT_FILE = "entry.txt";
+
+function outputPath(): string {
+  const dir = process.env.MAKEFUN_OUTPUT_DIR ?? DEFAULT_OUTPUT_DIR;
+  if (dir.trim().length === 0) {
+    fail("MAKEFUN_OUTPUT_DIR is set but empty");
+  }
+  return join(dir, OUTPUT_FILE);
 }
-const readBack = written.toString("utf8");
-if (readBack !== LINE || [...readBack].length !== chars.length) {
-  throw new Error("entry.txt on disk does not match the line (text)");
+
+// --- write, then prove it ----------------------------------------------
+
+// A silent truncation or padding would still be a valid-looking file,
+// so the write is not trusted until the bytes on disk are compared
+// against the bytes that were meant to be written, and the text is
+// re-checked against the same gate as the in-memory line.
+function writeAndVerify(line: string, path: string, expectedLength: number): void {
+  const targetDir = path.slice(0, path.length - OUTPUT_FILE.length);
+  mkdirSync(targetDir, { recursive: true });
+  writeFileSync(path, line, "utf8");
+
+  const onDisk = readFileSync(path);
+  const expected = Buffer.from(line, "utf8");
+  if (!onDisk.equals(expected)) {
+    fail("bytes on disk differ from the entry line");
+  }
+  const text = onDisk.toString("utf8");
+  if (text !== line || [...text].length !== expectedLength) {
+    fail("text on disk differs from the entry line");
+  }
 }
+
+const charCount = checkLineFitsGate(ENTRY_LINE);
+writeAndVerify(ENTRY_LINE, outputPath(), charCount);

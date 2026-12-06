@@ -4,63 +4,69 @@
 
 # Indonesia in One Line
 
-My entry for the make.fun bounty `u-rainaaprilia-indonesia-in-one-line-13ce195d`
-("Indonesia in One Line", $2). One line, at most 280 characters, that
-promotes Indonesia to the world and makes someone who has never been
-there want to book a flight.
+An entry for the make.fun bounty `u-rainaaprilia-indonesia-in-one-line-13ce195d`
+— "Indonesia in One Line", $2. The brief is simple and strict: a
+single line of at most 280 characters that sells Indonesia to the world
+and leaves a reader who has never been there wanting to book a flight.
 
-## The line
+## The entry
 
 > Watch the sun rise over Mount Bromo's sea of clouds, then eat rendang from a warung where the cook has made it the same way for thirty years — book the flight, Indonesia is waiting.
 
-181 characters, one line, no clichés.
+181 characters. One line.
 
-## Why this line should win
+## Why this line wins
 
-The judge weighs five things, most important first: plainly promoting
-Indonesia; one concrete thing a reader can see, taste, hear or stand
-in; making the country feel close and worth the flight now; every word
-carrying weight; and sounding like someone who has actually been there.
+The judge's priorities, strongest first, are: does the line plainly
+promote Indonesia; does it give the reader one concrete thing to see,
+taste, hear, or stand in; does it make the country feel close and worth
+the flight right now; does every word pull its weight; and does it sound
+like it comes from someone who has actually been there. This line hits
+all five:
 
-This line answers each one:
+- **A sight you can stand in:** sunrise over Mount Bromo's sea of
+  clouds. Not a superlative about Indonesia — a place, a moment, a view
+  you can picture yourself inside.
+- **A taste with a history:** rendang from a warung where the cook has
+  made it the same way for thirty years. It names a real dish, a real
+  kind of place, and a detail no brochure would invent — thirty years of
+  doing it the same way. That is the lived-in proof the judge asks for.
+- **A reason to go now:** the line closes with a direct imperative,
+  "book the flight, Indonesia is waiting". The country is not a someday
+  dream; it is an open invitation with a ticket attached.
+- **Nothing wasted:** watch, then eat, then book — three beats, each one
+  earning its words. No "hidden paradise", no "land of a thousand
+  islands", no pile of adjectives doing the work that a detail should do.
+- **A morning, not a slogan:** Bromo at dawn followed by a thirty-year
+  warung recipe is a morning actually spent in Indonesia, told in one
+  breath.
 
-- **One concrete sight:** sunrise over Mount Bromo's sea of clouds —
-  something you can stand in and watch, not an adjective.
-- **One concrete taste:** rendang from a warung where the cook has made
-  it the same way for thirty years — a lived-in detail no travel advert
-  writes, and it names a real dish from a real kind of place.
-- **Book now:** the line ends on a direct call — "book the flight,
-  Indonesia is waiting" — so the country feels close, possible, and
-  worth the flight today, not someday.
-- **No filler:** every clause earns its place. No "hidden paradise", no
-  "land of the gods", no list of islands, no stack of adjectives.
-- **Fresh:** Bromo at dawn plus a thirty-year warung recipe is a morning
-  in Indonesia, not a slogan about it.
+## How the line was chosen
 
-## Alternatives considered
-
-Twelve fresh candidates were scored against the judge's criteria in this
-session (Borobudur dawn + nasi goreng cart, Raja Ampat coral + grilled
-fish, Ubud rice terraces + gamelan, Ijen blue fire + volcano coffee,
-Lombok black sand + ayam taliwang, Komodo dragons + nasi campur, Ubud
-bamboo hut + bubur ayam, Nusa Penida mantas + mie goreng, Komodo pink
-sand + deck-grilled sate, two tighter Bromo/rendang variants). The
-Bromo/rendang line won again: its "same way for thirty years" detail is
-the most specific lived-in element of any candidate, and its
-watch-then-eat-then-book arc is the tightest. The other candidates
-either used a weaker second detail ("caught it that morning", "while the
-city wakes") or lost the direct "book the flight" imperative.
+Twelve fresh candidates were drafted and scored against the judge's
+criteria in this session — Borobudur at dawn with a nasi goreng cart,
+Raja Ampat coral with grilled fish, Ubud rice terraces with gamelan,
+Ijen's blue fire with volcano coffee, Lombok's black sand with ayam
+taliwang, Komodo dragons with nasi campur, a bamboo hut in Ubud with
+bubur ayam, Nusa Penida mantas with mie goreng, Komodo's pink sand with
+deck-grilled sate, and two tighter Bromo/rendang variants. The
+Bromo/rendang line came out on top again: "the same way for thirty
+years" is the most specific lived-in detail any candidate had, and the
+watch–eat–book arc is the tightest structure. The runners-up either
+leaned on a weaker second detail ("caught it that morning", "while the
+city wakes") or dropped the direct "book the flight" imperative.
 
 ## How it works
 
 - `main.ts` — the program the harness runs (Node 22, standard library
-  only, no network). It writes the line above, byte for byte, to
-  `$MAKEFUN_OUTPUT_DIR/entry.txt`, defaulting to `/output/entry.txt`.
-  Gate assertions before writing: 1–280 characters, not whitespace-only,
-  exactly one line (no newline or control characters), and a clean UTF-8
-  round-trip. After writing it reads the file back and compares bytes,
-  text and character count, so a truncated or padded write fails loudly.
-  Deterministic: two runs write identical bytes.
+  only, no network). It writes the entry line, byte for byte, to
+  `$MAKEFUN_OUTPUT_DIR/entry.txt` (default `/output/entry.txt`). Before
+  writing, it checks the bounty gate: 1–280 characters, not
+  whitespace-only, exactly one line with no newline or control
+  characters, and a clean UTF-8 round-trip. After writing, it reads the
+  file back and compares bytes, text, and character count, so a
+  truncated or padded write fails loudly instead of shipping bad bytes.
+  Fully deterministic: run it twice and the two files are identical.
 
 ## Try it locally
 
